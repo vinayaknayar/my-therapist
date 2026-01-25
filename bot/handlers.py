@@ -29,6 +29,17 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         mcp_response = await send_message_to_mcp(user_id, user_message)
         reply = mcp_response.get("reply", "⚠️ No response from agent")
     except Exception as e:
-        reply = "❌ Error contacting MCP server"
+        # Try to show specific error from MCP server if available
+        if hasattr(e, "response") and hasattr(e.response, "json"):
+            try:
+                error_detail = e.response.json().get("detail")
+                if error_detail:
+                    reply = f"❌ {error_detail}"
+                else:
+                    reply = "❌ Error contacting MCP server"
+            except Exception:
+                reply = "❌ Error contacting MCP server"
+        else:
+            reply = "❌ Error contacting MCP server"
 
     await update.message.reply_text(reply)
