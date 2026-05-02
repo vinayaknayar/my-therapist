@@ -4,6 +4,7 @@ from .auth import router as auth_router
 from .models import Task
 from .tools import router as tools_router
 from .agent.routes import router as agent_router
+from .agent.journal import router as journal_router
 from contextlib import asynccontextmanager
 
 
@@ -29,6 +30,7 @@ app = FastAPI(
 app.include_router(auth_router, prefix="/auth")
 app.include_router(tools_router)
 app.include_router(agent_router)
+app.include_router(journal_router)
 
 @app.get("/healthz")
 def health():

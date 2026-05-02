@@ -58,7 +58,8 @@ async def agent_message(payload: AgentMessage):
             tool_result = run_tool(
                 tool_call["name"],
                 tool_call.get("args", {}),
-                user_id=user_id
+                user_id=user_id,
+                timezone=payload.timezone
             )
             wrapped = wrap_tool_with_llm(tool_call["name"], tool_result)
             save_message(user_id, "assistant", wrapped)

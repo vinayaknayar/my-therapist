@@ -1,10 +1,14 @@
-from mcp_server.core.tools.impl import breathing_exercise, journal_prompt, create_reminder, list_reminders, cancel_reminder, update_reminder
+from mcp_server.core.tools.impl import breathing_exercise, journal_prompt, save_journal, get_journal, create_reminder, list_reminders, cancel_reminder, update_reminder
 
-def run_tool(name: str, args: dict, user_id: int = None):
+def run_tool(name: str, args: dict, user_id: int = None, timezone: str = "UTC"):
     if name == "breathing_exercise":
         return breathing_exercise()
     if name == "journal_prompt":
         return journal_prompt()
+    if name == "save_journal":
+        return save_journal(user_id, args["content"])
+    if name == "get_journal":
+        return get_journal(user_id, timezone=timezone)
     if name == "create_reminder":
         return create_reminder(
             user_id=user_id,
@@ -12,7 +16,7 @@ def run_tool(name: str, args: dict, user_id: int = None):
             minutes=args["minutes"]
         )
     if name == "list_reminders":
-        return list_reminders(user_id)
+        return list_reminders(user_id, timezone=timezone)
     if name == "cancel_reminder":
         return cancel_reminder(user_id, args["message"])
     if name == "update_reminder":

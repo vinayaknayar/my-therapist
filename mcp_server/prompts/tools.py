@@ -12,7 +12,8 @@ If a tool is useful, respond ONLY in this JSON format:
 
 Available tools:
 - breathing_exercise: When user feels anxious or overwhelmed
-- journal_prompt: When user wants to reflect or write feelings
+- journal_prompt: When user wants a writing prompt to reflect on feelings
+- get_journal: When user asks to see their past journal entries. No args needed.
 - create_reminder: When user wants to be reminded about something. Args:
     - message (str): What to remind the user about
     - minutes (int): How many minutes from now
@@ -54,6 +55,14 @@ User: Change my 'call your boss' reminder to 10 minutes from now
   "tool_call": {
     "name": "update_reminder",
     "args": { "old_message": "call your boss", "new_minutes": 10 }
+  }
+}
+
+User: Show me my journal
+{
+  "tool_call": {
+    "name": "get_journal",
+    "args": {}
   }
 }
 

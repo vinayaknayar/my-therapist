@@ -14,6 +14,10 @@ def wrap_tool_with_llm(tool_name: str, tool_result: str) -> str:
             f"{tool_result}\n\n"
             "Take your time, and share anything you’d like."
         )
+    if tool_name == "save_journal":
+        return "I’ve saved that to your journal. It takes courage to put feelings into words — well done."
+    if tool_name == "get_journal":
+        return f"{tool_result}"
     if tool_name == "create_reminder":
         return (
             f"I've set a reminder for you: {tool_result}\n\n"
