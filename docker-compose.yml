@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: pico
+      POSTGRES_USER: pico
+      POSTGRES_PASSWORD: pico
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pico"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mcp_server:
+    build: .
+    command: uvicorn mcp_server.main:app --host 0.0.0.0 --port 8000
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://pico:pico@postgres:5432/pico
+      MCP_SERVER_URL: http://mcp_server:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  bot:
+    build: .
+    command: python main.py
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://pico:pico@postgres:5432/pico
+      MCP_SERVER_URL: http://mcp_server:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mcp_server:
+        condition: service_started
+
+volumes:
+  postgres_data:
