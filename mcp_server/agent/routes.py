@@ -46,14 +46,14 @@ async def agent_message(payload: AgentMessage):
         intent = detect_intent(message)
 
         # Build prompt with intent
-        prompt = build_prompt(user_id, message, intent)
+        prompt = build_prompt(user_id, message, intent, current_datetime=payload.current_datetime)
 
         # Call LLM (sync, so use threadpool)
         from fastapi.concurrency import run_in_threadpool
         llm_output = await run_in_threadpool(call_llm, prompt)
 
         # Tool handling
-        tool_call = parse_tool_call(llm_output)
+        tool_call, confirmation = parse_tool_call(llm_output)
         if tool_call:
             tool_result = run_tool(
                 tool_call["name"],
@@ -61,9 +61,16 @@ async def agent_message(payload: AgentMessage):
                 user_id=user_id,
                 timezone=payload.timezone
             )
-            wrapped = wrap_tool_with_llm(tool_call["name"], tool_result)
-            save_message(user_id, "assistant", wrapped)
-            return {"reply": wrapped, "tool": tool_call["name"]}
+            # For list/get tools, append the data after the confirmation
+            data_tools = {"list_reminders", "get_journal"}
+            if tool_call["name"] in data_tools and confirmation:
+                reply = f"{confirmation}\n\n{tool_result}"
+            elif confirmation:
+                reply = confirmation
+            else:
+                reply = wrap_tool_with_llm(tool_call["name"], tool_result)
+            save_message(user_id, "assistant", reply)
+            return {"reply": reply, "tool": tool_call["name"]}
 
         save_message(user_id, "assistant", llm_output)
         return {"reply": llm_output, "intent": intent}

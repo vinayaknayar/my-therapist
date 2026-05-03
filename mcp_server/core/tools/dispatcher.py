@@ -8,12 +8,13 @@ def run_tool(name: str, args: dict, user_id: int = None, timezone: str = "UTC"):
     if name == "save_journal":
         return save_journal(user_id, args["content"])
     if name == "get_journal":
-        return get_journal(user_id, timezone=timezone)
+        return get_journal(user_id, timezone=timezone, date=args.get("date"))
     if name == "create_reminder":
         return create_reminder(
             user_id=user_id,
             message=args["message"],
-            minutes=args["minutes"]
+            run_at=args["run_at"],
+            timezone=timezone,
         )
     if name == "list_reminders":
         return list_reminders(user_id, timezone=timezone)

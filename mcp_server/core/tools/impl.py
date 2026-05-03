@@ -33,21 +33,21 @@ def journal_prompt():
 
 
 # --- Reminder Tool ---
-def create_reminder(user_id: int, message: str, minutes: int):
-    run_at = datetime.utcnow() + timedelta(minutes=minutes)
-    print(
-        f"[DEBUG] Creating reminder for user_id={user_id}, message='{message}', run_at={run_at}"
-    )
+def create_reminder(user_id: int, message: str, run_at: str, timezone: str = "UTC"):
+    # run_at is an ISO datetime string in the user's local timezone e.g. "2026-05-07T17:00:00"
+    try:
+        tz = ZoneInfo(timezone)
+    except ZoneInfoNotFoundError:
+        tz = ZoneInfo("UTC")
+    local_dt = datetime.fromisoformat(run_at).replace(tzinfo=tz)
+    utc_dt = local_dt.astimezone(dt_timezone.utc).replace(tzinfo=None)
+    print(f"[DEBUG] Creating reminder for user_id={user_id}, message='{message}', run_at={utc_dt} UTC")
     db = SessionLocal()
-    reminder = Reminder(
-        user_id=user_id,
-        message=message,
-        run_at=run_at
-    )
+    reminder = Reminder(user_id=user_id, message=message, run_at=utc_dt)
     db.add(reminder)
     db.commit()
     db.close()
-    return f"⏰ Reminder set for {minutes} minutes from now."
+    return f"saved:{_to_local(utc_dt, timezone)}"
 
 
 def list_reminders(user_id: int, timezone: str = "UTC"):
@@ -88,19 +88,33 @@ def save_journal(user_id: int, content: str):
     return "Your journal entry has been saved."
 
 
-def get_journal(user_id: int, limit: int = 5, timezone: str = "UTC"):
+def get_journal(user_id: int, limit: int = 5, timezone: str = "UTC", date: str = None):
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
     db = SessionLocal()
-    entries = (
-        db.query(JournalEntry)
-        .filter(JournalEntry.user_id == user_id)
-        .order_by(JournalEntry.created_at.desc())
-        .limit(limit)
-        .all()
-    )
-    db.close()
-    if not entries:
-        return "You have no journal entries yet."
-    lines = ["Your recent journal entries:"]
+    query = db.query(JournalEntry).filter(JournalEntry.user_id == user_id)
+
+    if date:
+        # Filter entries whose local date matches the requested date
+        try:
+            tz = ZoneInfo(timezone)
+        except ZoneInfoNotFoundError:
+            tz = ZoneInfo("UTC")
+        entries = query.order_by(JournalEntry.created_at.asc()).all()
+        entries = [
+            e for e in entries
+            if e.created_at.replace(tzinfo=dt_timezone.utc).astimezone(tz).strftime("%Y-%m-%d") == date
+        ]
+        db.close()
+        if not entries:
+            return f"No journal entries found for {date}."
+        lines = [f"Journal entries for {date}:"]
+    else:
+        entries = query.order_by(JournalEntry.created_at.desc()).limit(limit).all()
+        db.close()
+        if not entries:
+            return "You have no journal entries yet."
+        lines = ["Your recent journal entries:"]
+
     for e in entries:
         lines.append(f"\n[{_to_local(e.created_at, timezone)}]\n{e.content}")
     return "\n".join(lines)

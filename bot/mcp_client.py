@@ -2,11 +2,11 @@ import httpx
 from .config import MCP_SERVER_URL
 
 
-async def send_message_to_mcp(user_id: int, message: str, timezone: str = "UTC"):
+async def send_message_to_mcp(user_id: int, message: str, timezone: str = "UTC", current_datetime: str = None):
     async with httpx.AsyncClient() as client:
         response = await client.post(
             f"{MCP_SERVER_URL}/agent/message",
-            json={"user_id": user_id, "message": message, "timezone": timezone},
+            json={"user_id": user_id, "message": message, "timezone": timezone, "current_datetime": current_datetime},
             timeout=30
         )
         response.raise_for_status()
@@ -22,6 +22,16 @@ async def journal_refine(user_id: int, history: list, message: str):
         )
         response.raise_for_status()
         return response.json()
+
+
+async def set_user_timezone(user_id: int, timezone: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{MCP_SERVER_URL}/user/timezone",
+            json={"user_id": user_id, "timezone": timezone},
+            timeout=10
+        )
+        response.raise_for_status()
 
 
 async def journal_save(user_id: int, content: str):

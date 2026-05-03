@@ -16,7 +16,7 @@ INTENT_PROMPTS = {
     Intent.GENERAL: ""
 }
 
-def build_prompt(user_id: int, user_message: str, intent: Intent) -> list[dict]:
+def build_prompt(user_id: int, user_message: str, intent: Intent, current_datetime: str = None) -> list[dict]:
     messages = []
     # System identity
     messages.append({
@@ -28,6 +28,12 @@ def build_prompt(user_id: int, user_message: str, intent: Intent) -> list[dict]:
         "role": "system",
         "content": TOOLS_PROMPT
     })
+    # Inject current local datetime so LLM can resolve relative times
+    if current_datetime:
+        messages.append({
+            "role": "system",
+            "content": f"The user's current local date and time is: {current_datetime}"
+        })
     # Intent injection (hidden guidance)
     intent_hint = INTENT_PROMPTS.get(intent)
     if intent_hint:
