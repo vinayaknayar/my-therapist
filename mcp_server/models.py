@@ -47,3 +47,15 @@ class JournalEntry(SQLModel, table=True):
     user_id: int = Field(index=True)
     content: str
     created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class UserPreference(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(index=True, unique=True)
+    timezone: str = Field(default="UTC")
+
+
+class DailyCheckin(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(index=True)
+    date: str  # YYYY-MM-DD in user's local timezone
