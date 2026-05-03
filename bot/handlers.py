@@ -2,7 +2,7 @@ import logging
 from zoneinfo import ZoneInfo
 from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes, ConversationHandler, CallbackQueryHandler
-from .mcp_client import send_message_to_mcp, journal_refine, journal_save
+from .mcp_client import send_message_to_mcp, journal_refine, journal_save, set_user_timezone
 
 
 logger = logging.getLogger(__name__)
@@ -95,7 +95,12 @@ async def timezone_set_callback(update: Update, context: ContextTypes.DEFAULT_TY
     tz_name = query.data.split(":", 1)[1]
     context.user_data["timezone"] = tz_name
 
-    # Show offset for clarity
+    user_id = query.from_user.id
+    try:
+        await set_user_timezone(user_id, tz_name)
+    except Exception:
+        pass  # bot-side PicklePersistence is the fallback
+
     from datetime import datetime, timezone as dt_tz
     now_utc = datetime.now(dt_tz.utc)
     now_local = now_utc.astimezone(ZoneInfo(tz_name))
@@ -129,10 +134,14 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     timezone = context.user_data.get("timezone", "UTC")
 
+    from datetime import datetime, timezone as dt_tz
+    now_local = datetime.now(dt_tz.utc).astimezone(ZoneInfo(timezone))
+    current_datetime = now_local.strftime("%Y-%m-%d %H:%M %A")  # e.g. "2026-05-03 21:45 Sunday"
+
     await update.message.chat.send_action("typing")
 
     try:
-        mcp_response = await send_message_to_mcp(user_id, user_message, timezone=timezone)
+        mcp_response = await send_message_to_mcp(user_id, user_message, timezone=timezone, current_datetime=current_datetime)
         reply = mcp_response.get("reply", "⚠️ No response from agent")
     except Exception as e:
         if hasattr(e, "response") and hasattr(e.response, "json"):
@@ -250,6 +259,60 @@ async def journal_cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
 def _clear_journal_state(context: ContextTypes.DEFAULT_TYPE):
     context.user_data.pop("journal_history", None)
     context.user_data.pop("journal_draft", None)
+
+
+# --- Daily check-in callbacks ---
+
+async def checkin_yes_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    await query.edit_message_text("Great! Let's do it. 📓")
+    context.user_data["journal_history"] = []
+    context.user_data["journal_draft"] = None
+    await context.bot.send_message(
+        chat_id=query.from_user.id,
+        text="What's on your mind? Tell me what happened today or how you're feeling.",
+    )
+    return GATHERING
+
+
+async def checkin_no_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    await query.edit_message_text("No worries — rest well. I'm here if you need me. 🌙")
+
+
+async def reminder_done_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    await query.edit_message_text("✅ Great job! Reminder marked as done.")
+
+
+async def reminder_snooze_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    from datetime import datetime, timezone as dt_tz, timedelta
+    from mcp_server.database import SessionLocal
+    from mcp_server.models import Reminder
+
+    query = update.callback_query
+    await query.answer()
+
+    # Re-open the reminder 10 minutes from now
+    snooze_until = datetime.now(dt_tz.utc) + timedelta(minutes=10)
+    original_text = query.message.text.replace("⏰ Reminder: ", "")
+
+    db = SessionLocal()
+    try:
+        reminder = Reminder(
+            user_id=query.from_user.id,
+            message=original_text,
+            run_at=snooze_until.replace(tzinfo=None),
+        )
+        db.add(reminder)
+        db.commit()
+    finally:
+        db.close()
+
+    await query.edit_message_text(f"⏰ Snoozed! I'll remind you about \"{original_text}\" in 10 minutes.")
 
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
