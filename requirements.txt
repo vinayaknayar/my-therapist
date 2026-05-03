@@ -9,5 +9,6 @@ sqlalchemy
 python-telegram-bot
 httpx
 google-genai
+groq
 watchdog
 
