@@ -7,7 +7,7 @@ from mcp_server.core.tools.impl import save_journal
 
 router = APIRouter(prefix="/agent/journal", tags=["journal"])
 
-JOURNAL_SYSTEM = """You are Maya, a warm journaling companion.
+JOURNAL_SYSTEM = """You are PICO, a warm journaling companion.
 Your job is to help the user write a meaningful journal entry.
 
 Rules:

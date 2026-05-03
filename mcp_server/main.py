@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(
-    title="Maya MCP Server",
+    title="PICO MCP Server",
     lifespan=lifespan
 )
 

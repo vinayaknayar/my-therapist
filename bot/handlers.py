@@ -36,9 +36,12 @@ TIMEZONE_OPTIONS = {
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "👋 Hi! I'm Maya.\n\n"
-        "You can talk to me freely.\n"
-        "Type /help to see commands."
+        "👋 Hi! I'm PICO — your very own personal companion.\n\n"
+        "I'm here for you whenever you need to talk, reflect, or just let it out. "
+        "Think of me as your dear diary — I can help you journal your thoughts, "
+        "keep track of how you're feeling, and set reminders so you never miss what matters.\n\n"
+        "You can talk to me freely, anytime. 💛\n\n"
+        "Type /help to see what I can do."
     )
 
 
