@@ -2,7 +2,7 @@ import logging
 from zoneinfo import ZoneInfo
 from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes, ConversationHandler, CallbackQueryHandler
-from .mcp_client import send_message_to_mcp, journal_refine, journal_save, set_user_timezone
+from .mcp_client import send_message_to_mcp, journal_refine, journal_save, set_user_timezone, get_user_timezone
 
 
 logger = logging.getLogger(__name__)
@@ -56,7 +56,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def timezone_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    current = context.user_data.get("timezone", "UTC")
+    current = await get_user_timezone(update.effective_user.id)
     keyboard = InlineKeyboardMarkup([
         [InlineKeyboardButton(region, callback_data=f"tz_region:{region}")]
         for region in TIMEZONE_OPTIONS
@@ -96,13 +96,8 @@ async def timezone_set_callback(update: Update, context: ContextTypes.DEFAULT_TY
     await query.answer()
 
     tz_name = query.data.split(":", 1)[1]
-    context.user_data["timezone"] = tz_name
-
     user_id = query.from_user.id
-    try:
-        await set_user_timezone(user_id, tz_name)
-    except Exception:
-        pass  # bot-side PicklePersistence is the fallback
+    await set_user_timezone(user_id, tz_name)
 
     from datetime import datetime, timezone as dt_tz
     now_utc = datetime.now(dt_tz.utc)
@@ -120,7 +115,7 @@ async def timezone_back_callback(update: Update, context: ContextTypes.DEFAULT_T
     query = update.callback_query
     await query.answer()
 
-    current = context.user_data.get("timezone", "UTC")
+    current = await get_user_timezone(query.from_user.id)
     keyboard = InlineKeyboardMarkup([
         [InlineKeyboardButton(region, callback_data=f"tz_region:{region}")]
         for region in TIMEZONE_OPTIONS
@@ -135,7 +130,7 @@ async def timezone_back_callback(update: Update, context: ContextTypes.DEFAULT_T
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_message = update.message.text
     user_id = update.effective_user.id
-    timezone = context.user_data.get("timezone", "UTC")
+    timezone = await get_user_timezone(user_id)
 
     from datetime import datetime, timezone as dt_tz
     now_local = datetime.now(dt_tz.utc).astimezone(ZoneInfo(timezone))

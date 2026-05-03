@@ -24,6 +24,19 @@ async def journal_refine(user_id: int, history: list, message: str):
         return response.json()
 
 
+async def get_user_timezone(user_id: int) -> str:
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{MCP_SERVER_URL}/user/timezone/{user_id}",
+                timeout=10
+            )
+            response.raise_for_status()
+            return response.json().get("timezone", "UTC")
+    except Exception:
+        return "UTC"
+
+
 async def set_user_timezone(user_id: int, timezone: str):
     async with httpx.AsyncClient() as client:
         response = await client.post(

@@ -6,7 +6,6 @@ from telegram.ext import (
     CommandHandler,
     ConversationHandler,
     MessageHandler,
-    PicklePersistence,
     filters,
 )
 
@@ -41,12 +40,9 @@ from mcp_server.scheduler.jobs import process_reminders, send_daily_checkins
 
 
 def main():
-    persistence = PicklePersistence(filepath="bot_data.pkl")
-
     app = (
         ApplicationBuilder()
         .token(TELEGRAM_BOT_TOKEN)
-        .persistence(persistence)
         .build()
     )
 
@@ -61,8 +57,6 @@ def main():
         },
         fallbacks=[CommandHandler("cancel", journal_cancel)],
         per_message=False,
-        persistent=True,
-        name="journal_conversation",
     )
 
     app.add_error_handler(error_handler)
@@ -81,5 +75,5 @@ def main():
     app.job_queue.run_repeating(process_reminders, interval=30, first=10)
     app.job_queue.run_repeating(send_daily_checkins, interval=60, first=15)
 
-    print("🤖 Telegram bot started...")
+    print("🤖 PICO started...")
     app.run_polling()

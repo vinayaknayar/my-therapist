@@ -10,5 +10,6 @@ python-telegram-bot
 httpx
 google-genai
 groq
+psycopg2-binary
 watchdog
 
