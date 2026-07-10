@@ -80,12 +80,45 @@ def cancel_reminder(user_id: int, message: str):
 
 
 def save_journal(user_id: int, content: str):
+    from mcp_server.core.embeddings import embed_text
     db = SessionLocal()
-    entry = JournalEntry(user_id=user_id, content=content)
+    embedding = embed_text(content)
+    entry = JournalEntry(user_id=user_id, content=content, embedding=embedding)
     db.add(entry)
     db.commit()
     db.close()
     return "Your journal entry has been saved."
+
+
+def search_journal(user_id: int, query: str, timezone: str = "UTC", limit: int = 3):
+    from mcp_server.core.embeddings import embed_text
+    query_embedding = embed_text(query)
+    if query_embedding is None:
+        return "Search is unavailable right now."
+
+    db = SessionLocal()
+    try:
+        results = (
+            db.query(JournalEntry)
+            .filter(
+                JournalEntry.user_id == user_id,
+                JournalEntry.embedding.is_not(None),
+            )
+            .order_by(JournalEntry.embedding.l2_distance(query_embedding))
+            .limit(limit)
+            .all()
+        )
+    except Exception:
+        db.close()
+        return "Search is unavailable right now."
+    db.close()
+
+    if not results:
+        return "No matching journal entries found."
+    lines = [f'Journal entries matching "{query}":']
+    for e in results:
+        lines.append(f"\n[{_to_local(e.created_at, timezone)}]\n{e.content}")
+    return "\n".join(lines)
 
 
 def get_journal(user_id: int, limit: int = 5, timezone: str = "UTC", date: str = None):

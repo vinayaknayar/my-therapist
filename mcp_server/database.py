@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlmodel import SQLModel
 from dotenv import load_dotenv
@@ -22,6 +22,13 @@ Base = declarative_base()
 
 
 def init_db():
+    if not DATABASE_URL.startswith("sqlite"):
+        with engine.connect() as conn:
+            try:
+                conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+                conn.commit()
+            except Exception:
+                conn.rollback()
     SQLModel.metadata.create_all(engine)
 
 
