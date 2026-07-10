@@ -23,11 +23,6 @@ def build_prompt(user_id: int, user_message: str, intent: Intent, current_dateti
         "role": "system",
         "content": SYSTEM_PROMPT
     })
-    # Tool awareness
-    messages.append({
-        "role": "system",
-        "content": TOOLS_PROMPT
-    })
     # Inject current local datetime so LLM can resolve relative times
     if current_datetime:
         messages.append({
@@ -48,6 +43,20 @@ def build_prompt(user_id: int, user_message: str, intent: Intent, current_dateti
             "role": msg.role,
             "content": msg.content
         })
+    # Tool awareness — placed last so it has highest recency weight
+    messages.append({
+        "role": "system",
+        "content": TOOLS_PROMPT
+    })
+    # Separator to prevent history bleed
+    messages.append({
+        "role": "system",
+        "content": (
+            "The conversation above is history for context only. "
+            "The user's NEW message is next. Respond ONLY to that message — "
+            "do not carry over or repeat any actions from history."
+        )
+    })
     # Current message
     messages.append({
         "role": "user",

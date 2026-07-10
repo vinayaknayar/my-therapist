@@ -1,0 +1,11 @@
+app = "pico-bot"
+primary_region = "sin"
+
+[build]
+
+[processes]
+  app = "python main.py"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

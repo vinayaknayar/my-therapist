@@ -28,23 +28,34 @@ def _call_groq(messages: list[dict]) -> str:
 
 
 def _call_gemini(messages: list[dict]) -> str:
-    prompt = "\n".join([m["content"] for m in messages])
-    response = _gemini_client.models.generate_content(
-        model="gemini-1.5-flash",
-        contents=prompt
+    from google.genai import types
+    system_parts = [m["content"] for m in messages if m["role"] == "system"]
+    system_instruction = "\n\n".join(system_parts) if system_parts else None
+    history = []
+    for m in messages:
+        if m["role"] == "system":
+            continue
+        role = "model" if m["role"] == "assistant" else "user"
+        history.append(types.Content(role=role, parts=[types.Part(text=m["content"])]))
+    last = history.pop() if history else types.Content(role="user", parts=[types.Part(text="")])
+    config = types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        max_output_tokens=1024,
     )
+    chat = _gemini_client.chats.create(model="gemini-2.5-flash", history=history, config=config)
+    response = chat.send_message(last.parts[0].text)
     return response.text.strip()
 
 
 def call_llm(messages: list[dict]) -> str:
-    # Try Groq first, fall back to Gemini on any error
-    if _groq_client:
-        try:
-            return _call_groq(messages)
-        except Exception as e:
-            print(f"[LLM] Groq failed ({e}), falling back to Gemini")
-
+    # Gemini primary, Groq fallback
     if _gemini_client:
-        return _call_gemini(messages)
+        try:
+            return _call_gemini(messages)
+        except Exception as e:
+            print(f"[LLM] Gemini failed ({e}), falling back to Groq")
+
+    if _groq_client:
+        return _call_groq(messages)
 
     raise RuntimeError("No LLM client available. Set GROQ_API_KEY or GEMINI_API_KEY in .env")

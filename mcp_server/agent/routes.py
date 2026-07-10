@@ -69,7 +69,8 @@ async def agent_message(payload: AgentMessage):
                 reply = confirmation
             else:
                 reply = wrap_tool_with_llm(tool_call["name"], tool_result)
-            save_message(user_id, "assistant", reply)
+            # Store in history with [DONE] marker so future turns know this action is complete
+            save_message(user_id, "assistant", f"[DONE: {tool_call['name']}] {reply}")
             return {"reply": reply, "tool": tool_call["name"]}
 
         save_message(user_id, "assistant", llm_output)
