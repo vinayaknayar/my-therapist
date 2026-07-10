@@ -37,9 +37,11 @@ from .handlers import (
     CONFIRMING,
 )
 from mcp_server.scheduler.jobs import process_reminders, send_daily_checkins
+from mcp_server.database import init_db
 
 
 def main():
+    init_db()
     app = (
         ApplicationBuilder()
         .token(TELEGRAM_BOT_TOKEN)

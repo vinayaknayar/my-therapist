@@ -1,4 +1,4 @@
-app = "pico-bot"
+app = "pico-ai-bot-vn"
 primary_region = "sin"
 
 [build]
