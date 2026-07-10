@@ -11,6 +11,5 @@ httpx
 google-genai
 groq
 psycopg2-binary
-pgvector
 watchdog
 

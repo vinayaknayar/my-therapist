@@ -1,14 +1,6 @@
 from sqlmodel import SQLModel, Field
-from typing import Optional, Any
+from typing import Optional
 from datetime import datetime, timezone
-from sqlalchemy import Column
-
-try:
-    from pgvector.sqlalchemy import Vector
-    _VECTOR_COL = lambda: Column(Vector(768), nullable=True)
-except ImportError:
-    Vector = None
-    _VECTOR_COL = lambda: Column(nullable=True)
 
 
 class User(SQLModel, table=True):
@@ -45,7 +37,7 @@ class JournalEntry(SQLModel, table=True):
     user_id: int = Field(index=True)
     content: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    embedding: Optional[Any] = Field(default=None, sa_column=_VECTOR_COL())
+    embedding: Optional[str] = Field(default=None)  # JSON-serialized list[float]
 
 
 class UserPreference(SQLModel, table=True):

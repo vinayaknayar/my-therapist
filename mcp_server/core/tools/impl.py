@@ -79,11 +79,25 @@ def cancel_reminder(user_id: int, message: str):
     return f"Reminder for '{message}' has been cancelled."
 
 
+def _cosine_similarity(a: list, b: list) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    norm_a = sum(x * x for x in a) ** 0.5
+    norm_b = sum(x * x for x in b) ** 0.5
+    if norm_a == 0 or norm_b == 0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
 def save_journal(user_id: int, content: str):
+    import json
     from mcp_server.core.embeddings import embed_text
     db = SessionLocal()
     embedding = embed_text(content)
-    entry = JournalEntry(user_id=user_id, content=content, embedding=embedding)
+    entry = JournalEntry(
+        user_id=user_id,
+        content=content,
+        embedding=json.dumps(embedding) if embedding else None,
+    )
     db.add(entry)
     db.commit()
     db.close()
@@ -91,32 +105,36 @@ def save_journal(user_id: int, content: str):
 
 
 def search_journal(user_id: int, query: str, timezone: str = "UTC", limit: int = 3):
+    import json
     from mcp_server.core.embeddings import embed_text
     query_embedding = embed_text(query)
     if query_embedding is None:
         return "Search is unavailable right now."
 
     db = SessionLocal()
-    try:
-        results = (
-            db.query(JournalEntry)
-            .filter(
-                JournalEntry.user_id == user_id,
-                JournalEntry.embedding.is_not(None),
-            )
-            .order_by(JournalEntry.embedding.l2_distance(query_embedding))
-            .limit(limit)
-            .all()
-        )
-    except Exception:
-        db.close()
-        return "Search is unavailable right now."
+    entries = (
+        db.query(JournalEntry)
+        .filter(JournalEntry.user_id == user_id, JournalEntry.embedding.is_not(None))
+        .all()
+    )
     db.close()
 
-    if not results:
+    if not entries:
         return "No matching journal entries found."
+
+    scored = []
+    for e in entries:
+        try:
+            emb = json.loads(e.embedding)
+            scored.append((e, _cosine_similarity(query_embedding, emb)))
+        except Exception:
+            continue
+
+    scored.sort(key=lambda x: x[1], reverse=True)
+    top = scored[:limit]
+
     lines = [f'Journal entries matching "{query}":']
-    for e in results:
+    for e, _ in top:
         lines.append(f"\n[{_to_local(e.created_at, timezone)}]\n{e.content}")
     return "\n".join(lines)
 
