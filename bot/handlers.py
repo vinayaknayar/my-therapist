@@ -35,14 +35,26 @@ TIMEZONE_OPTIONS = {
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    timezone = await get_user_timezone(user_id)
+
     await update.message.reply_text(
         "👋 Hi! I'm PICO — your very own personal companion.\n\n"
         "I'm here for you whenever you need to talk, reflect, or just let it out. "
         "Think of me as your dear diary — I can help you journal your thoughts, "
         "keep track of how you're feeling, and set reminders so you never miss what matters.\n\n"
-        "You can talk to me freely, anytime. 💛\n\n"
-        "Type /help to see what I can do."
+        "You can talk to me freely, anytime. 💛"
     )
+
+    if timezone == "UTC":
+        keyboard = InlineKeyboardMarkup([
+            [InlineKeyboardButton(region, callback_data=f"tz_region:{region}")]
+            for region in TIMEZONE_OPTIONS
+        ])
+        await update.message.reply_text(
+            "One quick thing — what's your timezone? This helps me remind you at the right time. 🕐\n\nSelect your region:",
+            reply_markup=keyboard
+        )
 
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
