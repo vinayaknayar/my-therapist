@@ -9,7 +9,10 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 if GEMINI_API_KEY:
     from google import genai
-    _gemini_client = genai.Client(api_key=GEMINI_API_KEY)
+    _gemini_client = genai.Client(
+        api_key=GEMINI_API_KEY,
+        http_options={"api_version": "v1"},
+    )
 
 
 def embed_text(text: str) -> list[float] | None:
