@@ -9,3 +9,6 @@ primary_region = "sin"
 [[vm]]
   size = "shared-cpu-1x"
   memory = "256mb"
+
+[[restart]]
+  policy = "always"
